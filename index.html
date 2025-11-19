@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <title>Číšník — Aplikace</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1 class="app-title">Číšník — Správa stolů</h1>
+    <div class="top-actions">
+      <span id="currentUserSmall" class="muted"></span>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <div class="container">
+
+    <!-- AUTH CARD -->
+    <div class="card" id="authCard">
+      <h2>Přihlášení číšníka</h2>
+
+      <div id="authForms">
+        <div id="loginForm">
+          <label>Uživatelské jméno</label>
+          <input id="loginUser" type="text" autocomplete="username" />
+          <label>Heslo</label>
+          <input id="loginPass" type="password" autocomplete="current-password" />
+          <button class="btn" onclick="handleLogin()">Přihlásit</button>
+          <div class="muted">Nemáš účet? <span class="link" onclick="showRegister()">Zaregistruj se</span></div>
+          <div id="loginMsg" class="muted"></div>
+        </div>
+
+        <div id="registerForm" class="hidden">
+          <h3>Registrace číšníka</h3>
+          <label>Uživatelské jméno</label>
+          <input id="regUser" type="text" />
+          <label>Heslo</label>
+          <input id="regPass" type="password" />
+          <label>Heslo (znovu)</label>
+          <input id="regPass2" type="password" />
+          <button class="btn" onclick="handleRegister()">Vytvořit účet</button>
+          <button class="btn small" onclick="showLogin()">Zrušit</button>
+          <div id="regMsg" class="muted"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div class="card hidden" id="appCard">
+      <div class="user-row">
+        <div>
+          <strong id="welcomeName">Ahoj</strong>
+          <div class="muted" id="userInfo"></div>
+        </div>
+        <div>
+          <button class="small-btn" onclick="logout()">Odhlásit</button>
+        </div>
+      </div>
+
+      <hr />
+
+      <!-- MAPA + VELKÝ PANEL VPRAVO -->
+      <div class="map-and-panel">
+
+        <!-- MAPA (vlevo) -->
+        <div class="map-column">
+          <h2>Mapa stolů</h2>
+          <div id="tableArea" class="map-area" aria-label="Mapa stolů" role="region"></div>
+
+          <div class="controls-row" style="display:flex; gap:8px; margin-top:8px;">
+            <input id="tableName" placeholder="Název stolu" style="flex:1" />
+            <button id="addTableBtn" class="btn">Přidat stůl</button>
+            <button id="toggleEditTablesBtn" class="small-btn">Upravit stoly</button>
+            <button id="clearTablesBtn" class="btn small" style="background:#ef4444;">Smazat všechny</button>
+          </div>
+
+          <p class="muted" style="margin-top:8px;">Pozice a velikosti stolů se ukládají v metrech podle rozměrů místnosti.</p>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <aside class="right-panel">
+          <div class="panel-top">
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button id="hideOthersBtn" class="small-btn" title="Skrýt všechna okna kromě mapy a kategorií">Skrýt ostatní</button>
+              <button id="showAllBtn" class="small-btn" title="Zobrazit všechna okna">Zobrazit vše</button>
+            </div>
+          </div>
+
+          <div class="panel-content" id="rightPanelContent">
+
+            <!-- ROOM SETTINGS -->
+            <div class="panel-block" id="roomSettingsBlock">
+              <div class="panel-header">
+                <h3 style="margin:0">Nastavení místnosti</h3>
+                <button id="toggleRoomBtn" class="small-btn">Skrýt</button>
+              </div>
+              <div class="panel">
+                <label>Šířka místnosti (m)</label>
+                <input id="roomWidthM" type="number" min="1" step="0.1" />
+                <label>Výška místnosti (m)</label>
+                <input id="roomHeightM" type="number" min="1" step="0.1" />
+                <div style="margin-top:8px;">
+                  <button id="applyRoomBtn" class="btn">Použít rozměry</button>
+                </div>
+                <div class="muted" id="scaleInfo" style="margin-top:8px;"></div>
+              </div>
+            </div>
+
+            <!-- TABLE EDITOR -->
+            <div class="panel-block" id="tableEditorBlock" style="display:none;">
+              <h3>Upravit stůl</h3>
+              <div class="panel">
+                <label>Název</label>
+                <input id="editName" type="text" />
+                <label>Šířka (m)</label>
+                <input id="editWidth" type="number" min="0.2" step="0.1" />
+                <label>Výška (m)</label>
+                <input id="editHeight" type="number" min="0.1" step="0.1" />
+                <div style="margin-top:10px;">
+                  <button id="saveTableBtn" class="btn">Uložit změny</button>
+                  <button id="deleteTableBtn" class="btn small" style="background:#ef4444; margin-left:8px;">Smazat stůl</button>
+                </div>
+                <p class="muted" style="margin-top:8px;">V edit režimu klikni na stůl pro úpravu nebo táhni roh stolu pro změnu velikosti.</p>
+              </div>
+            </div>
+
+            <!-- CATEGORIES WINDOW (samostatné okno, jde skrýt) -->
+            <div class="panel-block" id="categoriesPanel">
+              <div class="panel-header">
+                <h3 style="margin:0">Kategorie</h3>
+                <div>
+                  <button id="toggleCatsBtn" class="small-btn">Skrýt</button>
+                </div>
+              </div>
+
+              <div class="panel" id="catsPanelContent">
+                <!-- create category with color -->
+                <label>Nová kategorie</label>
+                <div style="display:flex; gap:8px;">
+                  <input id="newCatName" placeholder="Název kategorie" />
+                  <input id="newCatColor" type="color" title="Vyber barvu" value="#3b82f6" />
+                  <button id="addCatBtn" class="btn">Přidat</button>
+                </div>
+
+                <label style="margin-top:10px;">Seznam kategorií</label>
+                <div id="catsList" class="list-scroll" style="margin-top:6px;"></div>
+              </div>
+            </div>
+
+            <!-- CATEGORY PRODUCTS PANEL (otevírá se po kliknutí na kategorii) -->
+            <div class="panel-block" id="categoryProductsPanel" style="display:none;">
+              <div class="panel-header">
+                <h3 id="catPanelTitle" style="margin:0">Produkty</h3>
+                <div>
+                  <button id="toggleAddProdBtn" class="small-btn" title="Přidat produkt">+</button>
+                  <button id="closeCatProductsBtn" class="small-btn">Zavřít</button>
+                </div>
+              </div>
+
+              <div class="panel" id="catProductsContent">
+                <!-- product list -->
+                <div id="catProductsList" class="list-scroll"></div>
+
+                <!-- add product form (hidden until + clicked) -->
+                <div id="catAddProductForm" style="display:none; margin-top:8px;">
+                  <label>Přidat produkt do této kategorie</label>
+                  <input id="prodNameInCat" placeholder="Název produktu" />
+                  <input id="prodPriceInCat" placeholder="Cena (Kč)" type="number" min="0" step="0.01" style="margin-top:6px;" />
+                  <div style="margin-top:8px;">
+                    <button id="addProdToCatBtn" class="btn">Přidat produkt</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- DATA -->
+            <div class="panel-block" id="dataBlock">
+              <h3>Data</h3>
+              <div class="panel">
+                <button class="btn small" onclick="clearAllLocalData()">Vymazat všechna lokální data</button>
+              </div>
+            </div>
+
+            <!-- RECEIPTS HISTORY -->
+            <div class="panel-block" id="historyPanel" style="display:block;">
+              <div class="panel-header">
+                <h3 style="margin:0">Historie účtenek</h3>
+                <div>
+                  <button id="toggleHistoryBtn" class="small-btn">Skrýt historii</button>
+                </div>
+              </div>
+              <div class="panel" id="receiptsList"></div>
+            </div>
+
+          </div>
+        </aside>
+      </div>
+
+    </div>
+
+  </div>
+</main>
+
+<!-- OVERLAYS (order, split, payment, table-edit, receipts) -->
+
+<!-- ORDER OVERLAY -->
+<div id="orderOverlay" class="overlay hidden" aria-hidden="true">
+  <div class="overlay-inner">
+    <div class="overlay-header">
+      <h3 id="orderTableNameSmall">Objednávka</h3>
+      <div>
+        <button id="overlayCloseBtn" class="small-btn">Zavřít</button>
+      </div>
+    </div>
+
+    <div class="overlay-body" style="display:flex; gap:12px;">
+      <div style="flex:1;">
+        <h4>Produkty</h4>
+        <div id="overlayCategories" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;"></div>
+        <div id="overlayProducts" style="display:grid; grid-template-columns: repeat(auto-fill,minmax(160px,1fr)); gap:8px; max-height:420px; overflow:auto;"></div>
+      </div>
+
+      <div style="flex:1.2; border-left:1px solid #f2f4f7; padding-left:12px;">
+        <h4>Na stole</h4>
+        <div id="overlayOrderList" style="max-height:420px; overflow:auto;"></div>
+        <div style="display:flex; justify-content:space-between; margin-top:8px;">
+          <div>Počet:</div><div id="overlayTotalCount">0</div>
+          <div>Celkem:</div><div id="overlayTotalPrice">0.00</div>
+        </div>
+        <div style="margin-top:8px; display:flex; gap:8px;">
+          <button id="overlayPayBtn" class="btn">Zaplatit</button>
+          <button id="overlayPaySelectedBtn" class="btn small">Zaplatit vybrané</button>
+          <button id="overlaySplitBtn" class="btn small">Rozdělit</button>
+          <button id="selectAllBtn" class="small-btn">Označit vše</button>
+          <button id="clearSelectionBtn" class="small-btn">Zrušit výběr</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SPLIT OVERLAY -->
+<div id="splitOverlay" class="overlay hidden" aria-hidden="true">
+  <div class="overlay-inner">
+    <div class="overlay-header">
+      <h3 id="splitTitle">Rozdělení</h3>
+      <div>
+        <button id="closeSplitBtn" class="small-btn">Zavřít</button>
+      </div>
+    </div>
+
+    <div class="overlay-body" style="display:flex; gap:12px;">
+      <div style="flex:0.9; border-right:1px solid #f2f4f7; padding-right:12px;">
+        <h4>Plátci</h4>
+        <div id="payersList" style="max-height:360px; overflow:auto;"></div>
+        <div style="margin-top:8px;">
+          <input id="newPayerName" placeholder="Jméno osoby" />
+          <button id="addPayerBtn" class="btn small" style="margin-top:6px;">Přidat osobu</button>
+        </div>
+      </div>
+      <div style="flex:1.3; padding-left:12px;">
+        <h4>Přiřazení položek</h4>
+        <div id="splitAssignArea" style="max-height:420px; overflow:auto;"></div>
+        <div style="margin-top:8px; display:flex; gap:8px;">
+          <button id="applySplitBtn" class="btn">Uložit rozdělení</button>
+          <button id="paySelectedPersonBtn" class="btn small">Zaplatit (vybraný)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TABLE EDIT OVERLAY (small) -->
+<div id="tableEditOverlay" class="overlay hidden" aria-hidden="true">
+  <div class="overlay-inner" style="max-width:480px;">
+    <div class="overlay-header">
+      <h3 id="editOverlayTitle">Úprava stolu</h3>
+      <div>
+        <button id="closeTableEditBtn" class="small-btn">Zavřít</button>
+      </div>
+    </div>
+    <div class="overlay-body" style="display:block;">
+      <label>Název</label>
+      <input id="overlayEditName" />
+      <label>Šířka (m)</label>
+      <input id="overlayEditWidth" type="number" step="0.1" />
+      <label>Výška (m)</label>
+      <input id="overlayEditHeight" type="number" step="0.1" />
+      <div style="margin-top:10px; display:flex; gap:8px;">
+        <button id="overlaySaveTableBtn" class="btn">Uložit</button>
+        <button id="overlayDeleteTableBtn" class="btn small" style="background:#ef4444;">Smazat</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAYMENT OVERLAY -->
+<div id="paymentOverlay" class="overlay hidden" aria-hidden="true">
+  <div class="overlay-inner">
+    <div class="overlay-header">
+      <h3 id="payForTableInfo">Platba</h3>
+      <div>
+        <button id="closePaymentBtn" class="small-btn">Zavřít</button>
+      </div>
+    </div>
+
+    <div class="overlay-body" style="display:flex; gap:12px;">
+      <div class="payment-left">
+        <h4>Položky k zaplacení</h4>
+        <div id="paymentItemsList" class="payment-items-list" style="max-height:420px; overflow:auto;"></div>
+      </div>
+
+      <div class="payment-right">
+        <h4>Platba a částky</h4>
+
+        <div class="payment-presets">
+          <div class="muted">Rychlé volby (klikni):</div>
+          <div class="preset-row">
+            <button class="preset-btn small-btn" data-amount="50">50</button>
+            <button class="preset-btn small-btn" data-amount="100">100</button>
+            <button class="preset-btn small-btn" data-amount="200">200</button>
+            <button class="preset-btn small-btn" data-amount="500">500</button>
+            <button class="preset-btn small-btn" data-amount="1000">1000</button>
+          </div>
+        </div>
+
+        <label>Celkem (Kč)</label>
+        <input id="payTotal" type="text" readonly />
+
+        <label>Host dává (Kč)</label>
+        <input id="payGiven" type="text" />
+
+        <label>Vrátit (Kč)</label>
+        <input id="payChange" type="text" readonly />
+
+        <div style="margin-top:10px;">
+          <button id="confirmPaymentBtn" class="btn">Potvrdit platbu</button>
+          <button id="cancelPaymentBtn" class="btn small">Zrušit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="container small">
+    <span class="muted">Demo — data jsou uložena lokálně v prohlížeči.</span>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
